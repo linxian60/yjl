@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社区服务中心分析平台</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet.heat 热力图插件 -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="gis-workspace">
+        <!-- 地图容器 -->
+        <div id="map" class="map-container"></div>
+        
+        <!-- 顶部工具栏 -->
+        <div class="top-toolbar">
+            <div class="toolbar-brand">
+                <span class="brand-icon">🗺️</span>
+                <span class="brand-text">原生GIS系统</span>
+            </div>
+            <div class="toolbar-actions">
+                <button class="toolbar-btn" onclick="toggleMainPanel()" title="功能面板">
+                    <span>⚙️</span>
+                </button>
+                <button class="toolbar-btn" onclick="toggleStatusPanel()" title="状态信息">
+                    <span>📊</span>
+                </button>
+                <button class="toolbar-btn" onclick="resetView()" title="重置视图">
+                    <span>🏠</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 左侧功能面板 -->
+        <div class="main-panel" id="mainPanel">
+            <div class="panel-header">
+                <h2>功能控制台</h2>
+                <button class="panel-close" onclick="toggleMainPanel()">✕</button>
+            </div>
+            
+            <div class="panel-body">
+                <!-- 底图选择卡片 -->
+                <div class="feature-card">
+                    <div class="card-header">
+                        <span class="card-icon">🌍</span>
+                        <h3>底图选择</h3>
+                    </div>
+                    <div class="card-content">
+                        <select id="layerSelect" class="modern-select" onchange="switchLayer(this.value)">
+                            <option value="" disabled>加载中...</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- 行政区划卡片 -->
+                <div class="feature-card">
+                    <div class="card-header">
+                        <span class="card-icon">🏛️</span>
+                        <h3>行政区划</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="button-grid">
+                            <button class="modern-btn primary" onclick="showProvinceBoundary()">
+                                <span class="btn-icon">🗾</span>
+                                山东省
+                            </button>
+                            <button class="modern-btn secondary" onclick="showCityBoundary()">
+                                <span class="btn-icon">🏙️</span>
+                                德州市
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- POI 数据卡片 -->
+                <div class="feature-card">
+                    <div class="card-header">
+                        <span class="card-icon">📍</span>
+                        <h3>兴趣点数据</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="button-grid">
+                            <button class="modern-btn info" onclick="showEducationPOI()">
+                                <span class="btn-icon">🎓</span>
+                                教育
+                            </button>
+                            <button class="modern-btn success" onclick="showMedicalPOI()">
+                                <span class="btn-icon">🏥</span>
+                                医疗
+                            </button>
+                            <button class="modern-btn warning" onclick="showCommercialPOI()">
+                                <span class="btn-icon">🏬</span>
+                                商业
+                            </button>
+                            <button class="modern-btn purple" onclick="showTourismPOI()">
+                                <span class="btn-icon">🏛️</span>
+                                旅游
+                            </button>
+                        </div>
+                        <button class="modern-btn danger full-width" onclick="clearAllPOI()">
+                            <span class="btn-icon">🗑️</span>
+                            清除所有POI
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 空间分析卡片 -->
+                <div class="feature-card">
+                    <div class="card-header">
+                        <span class="card-icon">📊</span>
+                        <h3>空间分析</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="analysis-section">
+                            <h4>服务半径分析</h4>
+                            <div class="button-grid">
+                                <button class="modern-btn outline-primary" onclick="analyzeHospitalRadius()">
+                                    医院覆盖
+                                </button>
+                                <button class="modern-btn outline-info" onclick="analyzeSchoolRadius()">
+                                    学校覆盖
+                                </button>
+                                <button class="modern-btn outline-warning" onclick="analyzeShoppingRadius()">
+                                    商圈覆盖
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="analysis-section">
+                            <h4>热力图分析</h4>
+                            <div class="button-grid">
+                                <button class="modern-btn outline-success" onclick="showPopulationHeatmap()">
+                                    人口密度
+                                </button>
+                                <button class="modern-btn outline-purple" onclick="showTrafficHeatmap()">
+                                    交通流量
+                                </button>
+                                <button class="modern-btn outline-secondary" onclick="showCommercialHeatmap()">
+                                    商业活跃度
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="clear-actions">
+                            <button class="modern-btn danger outline" onclick="clearServiceRadius()">
+                                清除半径分析
+                            </button>
+                            <button class="modern-btn danger outline" onclick="clearHeatmap()">
+                                清除热力图
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 系统工具卡片 -->
+                <div class="feature-card">
+                    <div class="card-header">
+                        <span class="card-icon">🔧</span>
+                        <h3>系统工具</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="button-grid">
+                            <button class="modern-btn outline-info" onclick="exportMapData()">
+                                <span class="btn-icon">💾</span>
+                                导出数据
+                            </button>
+                            <button class="modern-btn outline-danger" onclick="clearAll()">
+                                <span class="btn-icon">🧹</span>
+                                清空所有
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧状态面板 -->
+        <div class="status-panel" id="statusPanel">
+            <div class="status-header">
+                <h3>系统状态</h3>
+                <button class="status-close" onclick="toggleStatusPanel()">✕</button>
+            </div>
+            
+            <div class="status-body">
+                <div class="status-card">
+                    <div class="status-title">
+                        <span class="status-icon">🗺️</span>
+                        地图信息
+                    </div>
+                    <div class="status-info">
+                        <div class="info-item">
+                            <span class="info-label">中心坐标</span>
+                            <span class="info-value" id="mapCenter">37.5000, 102.5000</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">缩放级别</span>
+                            <span class="info-value" id="mapZoom">7</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">当前底图</span>
+                            <span class="info-value" id="currentLayer">加载中...</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="status-card">
+                    <div class="status-title">
+                        <span class="status-icon">⚡</span>
+                        运行状态
+                    </div>
+                    <div class="status-info">
+                        <div class="info-item">
+                            <span class="info-label">当前功能</span>
+                            <span class="info-value" id="currentFunction">地图已就绪</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">面板状态</span>
+                            <span class="info-value" id="panelStatus">已展开</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">加载状态</span>
+                            <span class="info-value status-ready" id="loadingStatus">就绪</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="status-card">
+                    <div class="status-title">
+                        <span class="status-icon">💻</span>
+                        系统环境
+                    </div>
+                    <div class="status-info">
+                        <div class="info-item">
+                            <span class="info-label">浏览器</span>
+                            <span class="info-value" id="browserInfo">检测中...</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">语言</span>
+                            <span class="info-value" id="systemLanguage">检测中...</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">视窗大小</span>
+                            <span class="info-value" id="viewportSize">检测中...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 浮动操作按钮 -->
+        <div class="floating-actions">
+            <button class="fab main-fab" onclick="toggleQuickActions()" title="快速操作">
+                <span class="fab-icon">⚡</span>
+            </button>
+            <div class="fab-menu" id="fabMenu">
+                <button class="fab secondary-fab" onclick="resetView()" title="重置视图">
+                    <span class="fab-icon">🏠</span>
+                </button>
+                <button class="fab secondary-fab" onclick="clearAll()" title="清空所有">
+                    <span class="fab-icon">🧹</span>
+                </button>
+                <button class="fab secondary-fab" onclick="exportMapData()" title="导出数据">
+                    <span class="fab-icon">💾</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主要脚本 -->
+    <script src="app.js"></script>
+</body>
+</html>
